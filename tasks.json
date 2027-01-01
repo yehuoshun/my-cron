@@ -13,6 +13,17 @@
       "cron": "0 0 * * *",
       "enabled": true,
       "description": "每天 UTC 0:00（北京时间 08:00）扫描公开 fork、刷新本仓库的 docs/fork-radar.md（用默认 GITHUB_TOKEN，无需额外 secret）"
+    },
+    {
+      "id": "watchtower",
+      "name": "监控网页更新并钉钉通知",
+      "cron": "0 2 * * *",
+      "enabled": true,
+      "description": "每天 UTC 2:00（北京时间 10:00）检查 watchtower/targets.json 里的网页，有变化发钉钉通知，状态回写 state/watchtower.json（需 secrets: DINGTALK_WEBHOOK、DINGTALK_SECRET）",
+      "secrets": [
+        "DINGTALK_WEBHOOK",
+        "DINGTALK_SECRET"
+      ]
     }
   ]
 }
