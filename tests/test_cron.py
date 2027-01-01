@@ -26,6 +26,16 @@ def make_repo():
         ignore=shutil.ignore_patterns("__pycache__"),
     )
     shutil.copy(REPO_ROOT / "tasks.json", root / "tasks.json")
+    (root / "tasks.json").write_text(
+        json.dumps(
+            {
+                "tasks": [
+                    {"id": "hello", "name": "hello", "cron": "0 2 * * *", "enabled": True}
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
     return holder, root
 
 
@@ -100,6 +110,27 @@ class ManifestTest(unittest.TestCase):
         finally:
             holder.cleanup()
 
+    def test_secrets_field_validated(self):
+        holder, root = make_repo()
+        try:
+            cases = [
+                {"secrets": "FORK_RADAR_TOKEN"},
+                {"secrets": ["bad-name"]},
+                {"secrets": ["OK_TOKEN", "OK_TOKEN"]},
+            ]
+            for extra in cases:
+                task = {"id": "hello", "name": "hello", "cron": "0 2 * * *", **extra}
+                (root / "tasks.json").write_text(json.dumps({"tasks": [task]}), encoding="utf-8")
+                tasks, problems = validate_manifest(root)
+                self.assertTrue(any("secrets" in problem for problem in problems), (extra, problems))
+            task = {"id": "hello", "name": "hello", "cron": "0 2 * * *", "secrets": ["FORK_RADAR_TOKEN"]}
+            (root / "tasks.json").write_text(json.dumps({"tasks": [task]}), encoding="utf-8")
+            tasks, problems = validate_manifest(root)
+            self.assertEqual(problems, [])
+            self.assertEqual(tasks[0].secrets, ("FORK_RADAR_TOKEN",))
+        finally:
+            holder.cleanup()
+
 
 class SyncTest(unittest.TestCase):
     def test_sync_creates_workflow_then_check_passes(self):
@@ -160,6 +191,24 @@ class SyncTest(unittest.TestCase):
             target.write_text(target.read_text(encoding="utf-8") + "# 手改过\n", encoding="utf-8")
             self.assertTrue(sync(root, check=True))
             self.assertIn("已更新 .github/workflows/task-hello.yml", sync(root, check=True))
+        finally:
+            holder.cleanup()
+
+    def test_sync_injects_declared_secrets(self):
+        holder, root = make_repo()
+        try:
+            task = {
+                "id": "hello",
+                "name": "hello",
+                "cron": "0 2 * * *",
+                "secrets": ["FORK_RADAR_TOKEN", "OTHER_TOKEN"],
+            }
+            (root / "tasks.json").write_text(json.dumps({"tasks": [task]}), encoding="utf-8")
+            sync(root)
+            content = (root / ".github/workflows/task-hello.yml").read_text(encoding="utf-8")
+            self.assertIn("GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}", content)
+            self.assertIn("FORK_RADAR_TOKEN: ${{ secrets.FORK_RADAR_TOKEN }}", content)
+            self.assertIn("OTHER_TOKEN: ${{ secrets.OTHER_TOKEN }}", content)
         finally:
             holder.cleanup()
 

@@ -10,6 +10,7 @@ from pathlib import Path
 MANIFEST_NAME = "tasks.json"
 TASKS_DIR = "tasks"
 TASK_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+SECRET_NAME_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 
 # 5 段 cron：分 时 日 月 周；周字段 0 和 7 都表示周日
 CRON_FIELDS = (
@@ -32,6 +33,7 @@ class Task:
     cron: str
     enabled: bool = True
     description: str = ""
+    secrets: tuple[str, ...] = ()
 
     @property
     def script(self) -> str:
@@ -140,6 +142,16 @@ def validate_manifest(root: Path) -> tuple[list[Task], list[str]]:
             problems.append(f"{where}.description 必须是字符串")
             description = ""
 
+        secrets = raw.get("secrets", [])
+        if not isinstance(secrets, list) or any(
+            not isinstance(item, str) or not SECRET_NAME_RE.match(item) for item in secrets
+        ):
+            problems.append(f"{where}.secrets 必须是大写环境变量名组成的数组（如 FORK_RADAR_TOKEN）")
+            secrets = []
+        elif len(set(secrets)) != len(secrets):
+            problems.append(f"{where}.secrets 不能重复")
+            secrets = []
+
         if not (root / TASKS_DIR / f"{task_id}.py").is_file():
             problems.append(f"{where} 缺少脚本 {TASKS_DIR}/{task_id}.py")
 
@@ -150,6 +162,7 @@ def validate_manifest(root: Path) -> tuple[list[Task], list[str]]:
                 cron=cron if isinstance(cron, str) else "",
                 enabled=bool(enabled),
                 description=description,
+                secrets=tuple(secrets),
             )
         )
     return tasks, problems

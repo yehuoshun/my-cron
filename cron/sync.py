@@ -55,6 +55,10 @@ def render_workflow(task: Task) -> str:
         "      - name: 执行任务",
         "        env:",
         "          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
+    ]
+    for name in task.secrets:
+        lines.append(f"          {name}: ${{{{ secrets.{name} }}}}")
+    lines += [
         f"        run: python -m cron run {task.id}",
         "",
     ]

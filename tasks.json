@@ -6,6 +6,14 @@
       "cron": "0 16 * * *",
       "enabled": true,
       "description": "每天北京时间 0:00 打印当前时间，用来验证 cron → workflow → 任务 链路是否通"
+    },
+    {
+      "id": "fork_radar",
+      "name": "刷新 fork 快照与 README",
+      "cron": "0 0 * * *",
+      "enabled": true,
+      "description": "每天 UTC 0:00（北京时间 08:00）扫描公开 fork、刷新 yehuoshun/fork-radar 的 data/forks.json 与 README.md；需要 FORK_RADAR_TOKEN",
+      "secrets": ["FORK_RADAR_TOKEN"]
     }
   ]
 }
