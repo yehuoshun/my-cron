@@ -17,6 +17,12 @@ class NotifyWorkflowTest(unittest.TestCase):
         self.assertIn("workflow_run", self.text)
         self.assertIn("types: [completed]", self.text)
 
+    def test_workflow_run_references_workflows(self):
+        """GitHub 校验器要求 workflow_run 必须带 workflows 过滤器，
+        缺了整份文件被判 invalid（报错 "`on.workflow_run` does not reference
+        any workflows"），事件永不触发——用 "*" 通配全部任务 workflow。"""
+        self.assertIn('workflows: ["*"]', self.text)
+
     def test_uses_yehuoshun_notify_v1(self):
         self.assertIn("uses: yehuoshun/yehuoshun-notify@v1", self.text)
 

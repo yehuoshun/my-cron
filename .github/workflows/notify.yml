@@ -5,6 +5,9 @@ name: 通知 · 任务运行结果
 
 on:
   workflow_run:
+    # GitHub 要求 workflow_run 必须显式引用 workflows，缺了会被判 invalid
+    # （报错 "`on.workflow_run` does not reference any workflows"），"*" 通配全部
+    workflows: ["*"]
     types: [completed]
 
 permissions: {}
