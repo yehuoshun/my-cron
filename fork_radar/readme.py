@@ -98,7 +98,7 @@ def render_page(data, curation, template_text):
     text = template_text
     for key, value in replacements.items():
         if key not in text:
-            print("[fork-radar] 警告：README.template.md 里缺少占位符 " + key, file=sys.stderr)
+            print("[fork-radar] 警告：模板里缺少占位符 " + key, file=sys.stderr)
         text = text.replace(key, value)
     if not text.endswith("\n"):
         text = text + "\n"

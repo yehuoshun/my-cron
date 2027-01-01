@@ -1,5 +1,5 @@
 # 由 `python -m cron sync` 从 tasks.json 生成，不要手改；改任务请改 tasks.json 后重跑 sync。
-name: "fork_radar · 刷新 fork 快照与 README"
+name: "fork_radar · 刷新 fork 数据展示页"
 
 on:
   schedule:
@@ -26,5 +26,4 @@ jobs:
       - name: 执行任务
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FORK_RADAR_TOKEN: ${{ secrets.FORK_RADAR_TOKEN }}
         run: python -m cron run fork_radar

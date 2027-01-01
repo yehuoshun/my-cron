@@ -1,4 +1,4 @@
-"""fork-radar 任务入口：刷新目标仓库的 fork 快照与 README。"""
+"""fork-radar 任务入口：刷新本仓库的 docs/fork-radar.md。"""
 
 from __future__ import annotations
 
@@ -16,13 +16,13 @@ from fork_radar.job import DEFAULT_TARGET, refresh
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="抓取公开 fork 并刷新 fork-radar 仓库的 README")
+    parser = argparse.ArgumentParser(description="抓取公开 fork 并刷新本仓库的 docs/fork-radar.md")
     parser.add_argument("--owner", help="账号名，默认取 GITHUB_REPOSITORY_OWNER 或 token 持有者")
     parser.add_argument("--repo", help="目标仓库名，默认 " + DEFAULT_TARGET)
     parser.add_argument("--branch", default="main", help="目标分支，默认 main")
     parser.add_argument(
         "--token-file",
-        help="token 文件路径（不给就读 FORK_RADAR_TOKEN / GITHUB_TOKEN / GH_TOKEN）",
+        help="token 文件路径（不给就读 GITHUB_TOKEN / GH_TOKEN）",
     )
     parser.add_argument("--dry-run", action="store_true", help="只算不提交，打印会改哪些文件")
     args = parser.parse_args(argv)

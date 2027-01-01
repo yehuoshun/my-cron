@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from fork_radar.api import ApiError, read_token
-from fork_radar.job import COMMIT_MESSAGE, refresh
+from fork_radar.job import COMMIT_MESSAGE, DEFAULT_TARGET, PAGE_PATH, refresh
 from fork_radar.publish import RemoteRepo
 from fork_radar.readme import render_page
 from fork_radar.render import group_of, localize, status_cell
@@ -202,7 +202,7 @@ def encode(text):
 
 
 class PublishAndJobTest(unittest.TestCase):
-    def build_client(self, template=None, curation=None):
+    def build_client(self, template=None, curation=None, page="old page\n"):
         template = template if template is not None else TEMPLATE
         curation = curation if curation is not None else {"groups": [{"id": "other", "title": "待归类"}], "rules": [], "repos": {}}
         state = {"blob": 0}
@@ -219,10 +219,9 @@ class PublishAndJobTest(unittest.TestCase):
 
         return FakeClient(
             [
-                ("GET", "/repos/mock/fork-radar/contents/README.template.md", encode(template)),
-                ("GET", "/repos/mock/fork-radar/contents/curation.json", encode(json.dumps(curation))),
-                ("GET", "/repos/mock/fork-radar/contents/data/forks.json", encode("old forks\n")),
-                ("GET", "/repos/mock/fork-radar/contents/README.md", encode("old readme\n")),
+                ("GET", "/repos/mock/my-cron/contents/docs/fork-radar.template.md", encode(template)),
+                ("GET", "/repos/mock/my-cron/contents/docs/fork-radar.curation.json", encode(json.dumps(curation))),
+                ("GET", "/repos/mock/my-cron/contents/docs/fork-radar.md", encode(page)),
                 ("GET", "/users/mock/repos", [repo_entry("ahead-repo")]),
                 (
                     "GET",
@@ -230,10 +229,10 @@ class PublishAndJobTest(unittest.TestCase):
                     {"owner": {"login": "mock"}, "default_branch": "main", "parent": fork_parent("ahead-repo")},
                 ),
                 ("GET", "/repos/up/ahead-repo/compare/main...mock:main", {"status": "ahead", "ahead_by": 1, "behind_by": 0}),
-                ("GET", "/repos/mock/fork-radar/git/ref/heads/main", {"object": {"sha": "headsha"}}),
-                ("GET", "/repos/mock/fork-radar/git/commits/headsha", {"tree": {"sha": "basetree"}}),
-                ("POST", "/repos/mock/fork-radar/git/", post_value),
-                ("PATCH", "/repos/mock/fork-radar/git/refs/heads/main", {}),
+                ("GET", "/repos/mock/my-cron/git/ref/heads/main", {"object": {"sha": "headsha"}}),
+                ("GET", "/repos/mock/my-cron/git/commits/headsha", {"tree": {"sha": "basetree"}}),
+                ("POST", "/repos/mock/my-cron/git/", post_value),
+                ("PATCH", "/repos/mock/my-cron/git/refs/heads/main", {}),
             ]
         )
 
@@ -242,12 +241,15 @@ class PublishAndJobTest(unittest.TestCase):
         repo = RemoteRepo(client, "o/r")
         self.assertIsNone(repo.read_text("gone.md"))
 
-    def test_refresh_commits_readme_and_snapshot(self):
+    def test_refresh_commits_page(self):
+        self.assertEqual(DEFAULT_TARGET, "my-cron")
+        self.assertEqual(PAGE_PATH, "docs/fork-radar.md")
         client = self.build_client()
         with contextlib.redirect_stderr(io.StringIO()):
             result = refresh(client, "mock")
         self.assertEqual(result["sha"], "newcommit")
-        self.assertEqual(result["changed"], ["README.md", "data/forks.json"])
+        self.assertEqual(result["repo"], "mock/my-cron")
+        self.assertEqual(result["changed"], ["docs/fork-radar.md"])
         self.assertEqual(result["fork_count"], 1)
 
         ref_patches = [call for call in client.calls if call[0] == "PATCH"]
@@ -262,7 +264,7 @@ class PublishAndJobTest(unittest.TestCase):
 
         trees = [call for call in client.calls if call[1].endswith("/git/trees") and call[0] == "POST"]
         paths = sorted(entry["path"] for entry in trees[0][2]["tree"])
-        self.assertEqual(paths, ["README.md", "data/forks.json"])
+        self.assertEqual(paths, ["docs/fork-radar.md"])
 
     def test_dry_run_does_not_write(self):
         client = self.build_client()
@@ -271,19 +273,19 @@ class PublishAndJobTest(unittest.TestCase):
         self.assertIsNone(result["sha"])
         writes = [call for call in client.calls if call[0] in ("POST", "PATCH")]
         self.assertEqual(writes, [])
-        self.assertEqual(result["changed"], ["README.md", "data/forks.json"])
+        self.assertEqual(result["changed"], ["docs/fork-radar.md"])
 
     def test_missing_template_fails(self):
-        client = FakeClient([("GET", "/repos/mock/fork-radar/contents/README.template.md", ApiError("p", 404, "Not Found"))])
+        client = FakeClient([("GET", "/repos/mock/my-cron/contents/docs/fork-radar.template.md", ApiError("p", 404, "Not Found"))])
         with self.assertRaises(RuntimeError):
             refresh(client, "mock")
 
 
 class TokenTest(unittest.TestCase):
     def test_env_precedence_and_token_file(self):
-        with mock.patch.dict("os.environ", {"FORK_RADAR_TOKEN": "from-secret", "GITHUB_TOKEN": "from-github", "GH_TOKEN": "gh"}, clear=False):
-            self.assertEqual(read_token(), "from-secret")
-        with mock.patch.dict("os.environ", {"FORK_RADAR_TOKEN": "", "GITHUB_TOKEN": "", "GH_TOKEN": ""}, clear=False):
+        with mock.patch.dict("os.environ", {"FORK_RADAR_TOKEN": "legacy", "GITHUB_TOKEN": "from-github", "GH_TOKEN": "gh"}, clear=False):
+            self.assertEqual(read_token(), "from-github")
+        with mock.patch.dict("os.environ", {"GITHUB_TOKEN": "", "GH_TOKEN": ""}, clear=False):
             result = read_token(env_names=("MISSING_ENV",), token_file=str(REPO_ROOT / "tasks.json"))
             self.assertTrue(result.startswith("{"))
             with self.assertRaises(SystemExit):

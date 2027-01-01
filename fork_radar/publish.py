@@ -8,7 +8,7 @@ from .api import ApiError
 
 
 class RemoteRepo:
-    """目标仓库（如 yehuoshun/fork-radar）的读写封装。"""
+    """目标仓库（如 yehuoshun/my-cron）的读写封装。"""
 
     def __init__(self, client, slug: str, branch: str = "main") -> None:
         self.client = client

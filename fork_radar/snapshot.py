@@ -1,4 +1,4 @@
-"""抓取账号下全部公开 fork，并记录上游与同步状态，生成 forks.json 的数据结构。"""
+"""抓取账号下全部公开 fork，并记录上游与同步状态，生成渲染用的数据结构。"""
 
 from __future__ import annotations
 
@@ -69,7 +69,7 @@ def upstream_of(parent: dict | None) -> dict | None:
 
 
 def collect(client, owner: str) -> dict:
-    """扫描 owner 的公开 fork，返回可以直接写入 data/forks.json 的 payload。"""
+    """扫描 owner 的公开 fork，返回给渲染用的 payload。"""
     print("[fork-radar] 账号 " + str(owner) + "，开始扫描……", file=sys.stderr)
     repos = list_repos(client, owner)
     forks = [item for item in repos if item.get("fork") and not item.get("private")]

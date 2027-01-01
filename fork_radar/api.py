@@ -91,7 +91,7 @@ class Client:
 
 
 def read_token(
-    env_names: tuple[str, ...] = ("FORK_RADAR_TOKEN", "GITHUB_TOKEN", "GH_TOKEN"),
+    env_names: tuple[str, ...] = ("GITHUB_TOKEN", "GH_TOKEN"),
     token_file: str | None = None,
     base_dir: Path | None = None,
 ) -> str:

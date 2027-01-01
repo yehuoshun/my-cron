@@ -9,11 +9,10 @@
     },
     {
       "id": "fork_radar",
-      "name": "刷新 fork 快照与 README",
+      "name": "刷新 fork 数据展示页",
       "cron": "0 0 * * *",
       "enabled": true,
-      "description": "每天 UTC 0:00（北京时间 08:00）扫描公开 fork、刷新 yehuoshun/fork-radar 的 data/forks.json 与 README.md；需要 FORK_RADAR_TOKEN",
-      "secrets": ["FORK_RADAR_TOKEN"]
+      "description": "每天 UTC 0:00（北京时间 08:00）扫描公开 fork、刷新本仓库的 docs/fork-radar.md（用默认 GITHUB_TOKEN，无需额外 secret）"
     }
   ]
 }
