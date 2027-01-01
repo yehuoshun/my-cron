@@ -28,6 +28,7 @@ class NotifyWorkflowTest(unittest.TestCase):
 
     def test_webhook_from_secret(self):
         self.assertIn("${{ secrets.DINGTALK_WEBHOOK }}", self.text)
+        self.assertIn("secret: ${{ secrets.DINGTALK_SECRET }}", self.text)
 
     def test_self_loop_guard(self):
         """notify 自身完成也会发 workflow_run 事件，必须有按路径排除的防环条件。"""

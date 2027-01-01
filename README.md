@@ -79,9 +79,10 @@ python -m unittest discover -s tests -v   # 跑单元测试
 
 ## 运行结果通知（notify.yml）
 
-每个任务 workflow 跑完（手动触发或定时），`.github/workflows/notify.yml` 都会收到 `workflow_run` 事件，经 [yehuoshun/yehuoshun-notify](https://github.com/yehuoshun/yehuoshun-notify)（Composite Action，锁 `@v1`）给钉钉推一条统一格式消息：✅ 成功 / ❌ 失败 + 运行链接，钉钉机器人复用现有 `DINGTALK_WEBHOOK`。
+每个任务 workflow 跑完（手动触发或定时），`.github/workflows/notify.yml` 都会收到 `workflow_run` 事件，经 [yehuoshun/yehuoshun-notify](https://github.com/yehuoshun/yehuoshun-notify)（Composite Action，锁 `@v1`，v1.4.0 起支持加签）给钉钉推一条统一格式消息：✅ 成功 / ❌ 失败 + 运行链接，钉钉机器人复用现有 `DINGTALK_WEBHOOK` 与 `DINGTALK_SECRET`。
 
 - 这是仓库里唯一的手写 workflow：不带 `task-` 前缀、不归 `cron sync` 生成；新登记的任务自动被覆盖，无需单独接通知。
+- `workflow_run` 必须显式带 `workflows: ["*"]`，否则 GitHub 把文件判为 invalid、事件永不触发。
 - 它按「workflow 路径 ≠ 自身」排除自己，防止 `workflow_run` 事件成环。
 - `watchtower` 的「变化内容」钉钉通知与这条运行结果通知互补（一个讲变了什么、一个讲跑没跑成），互不影响。
 

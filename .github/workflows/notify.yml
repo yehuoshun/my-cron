@@ -26,3 +26,4 @@ jobs:
         uses: yehuoshun/yehuoshun-notify@v1
         with:
           webhook: ${{ secrets.DINGTALK_WEBHOOK }}
+          secret: ${{ secrets.DINGTALK_SECRET }}
