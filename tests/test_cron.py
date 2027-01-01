@@ -113,7 +113,9 @@ class SyncTest(unittest.TestCase):
             self.assertEqual(sync(root), ["已新建 .github/workflows/task-hello.yml"])
             content = target.read_text(encoding="utf-8")
             self.assertTrue(content.startswith(GENERATED_HEADER))
-            self.assertIn('cron: "0 2 * * *"', content)
+            tasks, _ = validate_manifest(root)
+            hello = next(task for task in tasks if task.id == "hello")
+            self.assertIn(f'cron: "{hello.cron}"', content)
             self.assertIn("run: python -m cron run hello", content)
             self.assertEqual(sync(root, check=True), [])
         finally:

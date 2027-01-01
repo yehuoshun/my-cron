@@ -3,7 +3,7 @@ name: "hello · 示例任务 · 打了个招呼"
 
 on:
   schedule:
-    - cron: "0 2 * * *"
+    - cron: "0 16 * * *"
   workflow_dispatch:
 
 permissions:
