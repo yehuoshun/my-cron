@@ -4,11 +4,32 @@ from __future__ import annotations
 
 import json
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
-from tasks.fork_sync import CONFIG_PATH, load_mirrors
+from tasks.fork_sync import CONFIG_PATH, STALE_DAYS, is_stale, load_mirrors
 
 ROOT = Path(__file__).resolve().parent.parent
+
+NEW = "2027-01-01T00:00:00Z"
+OLD = "2026-08-01T00:00:00Z"  # 距 2027-01-01 已超过两个月
+
+
+class IsStaleTest(unittest.TestCase):
+    def test_recent_push_not_stale(self):
+        self.assertFalse(is_stale(NEW, STALE_DAYS, now=datetime(2027, 1, 1, tzinfo=timezone.utc)))
+
+    def test_old_push_is_stale(self):
+        self.assertTrue(is_stale(OLD, STALE_DAYS, now=datetime(2027, 1, 1, tzinfo=timezone.utc)))
+
+    def test_gone_upstream_is_stale(self):
+        self.assertTrue(is_stale("", STALE_DAYS))
+
+    def test_network_failure_not_stale(self):
+        self.assertFalse(is_stale(None, STALE_DAYS), "查询失败不应跳过同步")
+
+    def test_unparsable_time_not_stale(self):
+        self.assertFalse(is_stale("not-a-time", STALE_DAYS))
 
 
 class LoadMirrorsTest(unittest.TestCase):

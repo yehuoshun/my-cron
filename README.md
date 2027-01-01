@@ -87,7 +87,8 @@ python -m unittest discover -s tests -v   # 跑单元测试
   - 本地跑：`python -m cron run watchtower`；加 `--dry-run` 只检查不发通知不写状态；token 取 `GITHUB_TOKEN` / `GH_TOKEN` 或 `--token-file <路径>`。
   - 并入记录与不要再重复添加的说明见 [docs/watchtower.md](./docs/watchtower.md)。
 - `fork_sync`：每天 UTC 21:00（北京时间 05:00）按 `fork_sync/mirrors.json` 把上游仓库的更新拉取、合并并推送进自己的私有镜像仓库。逻辑在 `tasks/fork_sync.py`（clone 镜像 → 加 upstream → fetch → merge → push）。
-  - 镜像清单：`fork_sync/mirrors.json`，一行一条 `{"fork": "我的私有仓", "upstream": "上游owner/repo", "branch": "main"}`。
+  - 镜像清单：`fork_sync/mirrors.json`，一行一条 `{"fork": "我的私有仓", "upstream": "上游owner/repo", "branch": "main"}`；可加 `"max_idle_days": 30` 单独调该条的跳过阈值。
+  - 省请求规则：每条先查上游最后推送时间（1 次 API 请求），**超过两个月（默认 60 天，可按条覆盖）没更新的上游直接跳过**，不 clone 不 fetch；上游已消失（404/410）同样跳过；查询失败按仍活跃处理。
   - 需要在本仓库 Settings → Secrets and variables → Actions 配置 `FORKS_SYNC_TOKEN`：对清单里镜像仓库有读写权限的 PAT（默认 `GITHUB_TOKEN` 只能操作本仓库，推不了别的仓库）。
   - 某条失败（冲突、diverged）不中断其它条，最后汇总失败清单以非 0 退出，Actions 页面可见。
   - 本地跑：`python -m cron run fork_sync`；需先在本机环境变量里提供 `FORKS_SYNC_TOKEN`。

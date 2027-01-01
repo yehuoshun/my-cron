@@ -1,7 +1,8 @@
 """fork_sync — 拉取上游更新并同步进自己的私有镜像仓库。
 
-流程：读 fork_sync/mirrors.json 清单 → 对每条记录
-git clone 镜像 → 加 upstream → fetch 上游 → merge → push 回镜像。
+流程：读 fork_sync/mirrors.json 清单 → 每条先查上游最后推送时间（1 次 API
+请求），超过两个月没更新的上游直接跳过（省请求、省带宽）→ 对仍活跃的
+clone 镜像 → 加 upstream → fetch 上游 → merge → push 回镜像。
 凭据走环境变量 FORKS_SYNC_TOKEN（GitHub Secrets 注入），仓库内不落任何密钥。
 某条失败不中断其它条，最后汇总退出码；全部成功返回 0。
 """
@@ -14,11 +15,15 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "fork_sync" / "mirrors.json"
 SLEEP_SECONDS = 2
+STALE_DAYS = 60  # 上游超过这个天数没推送就跳过（两个月）
 
 
 def load_mirrors(config_path: Path = CONFIG_PATH) -> list[dict]:
@@ -33,7 +38,39 @@ def load_mirrors(config_path: Path = CONFIG_PATH) -> list[dict]:
                 raise ValueError(f"第 {i} 条缺少合法的 {key}（应为 owner/repo）: {item}")
         if not item.get("branch"):
             item["branch"] = "main"
+        idle = item.get("max_idle_days")
+        if idle is not None and (not isinstance(idle, int) or idle <= 0):
+            raise ValueError(f"第 {i} 条 max_idle_days 必须是正整数: {idle}")
     return mirrors
+
+
+def upstream_pushed_at(token: str, upstream: str) -> str | None:
+    """查上游仓库的最后推送时间（ISO 串）；404/410 视为已消失返回 ""，网络故障返回 None。"""
+    req = urllib.request.Request(
+        f"https://api.github.com/repos/{upstream}",
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.load(resp).get("pushed_at")
+    except urllib.error.HTTPError as exc:
+        if exc.code in (404, 410):
+            return ""
+        raise
+
+
+def is_stale(pushed_at: str | None, max_idle_days: int = STALE_DAYS, now: datetime | None = None) -> bool:
+    """上游超过 max_idle_days 天没推送（或已消失）返回 True；时间解析失败当作还活着。"""
+    if pushed_at is None:  # 网络故障，不跳过，照常同步
+        return False
+    if pushed_at == "":  # 上游已消失
+        return True
+    now = now or datetime.now(timezone.utc)
+    try:
+        pushed = datetime.fromisoformat(pushed_at.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return (now - pushed).days > max_idle_days
 
 
 def run_git(args: list[str], cwd: Path | None = None) -> bool:
@@ -78,6 +115,15 @@ def main() -> int:
         for mirror in mirrors:
             fork = mirror["fork"]
             print(f"=== {fork}（{mirror['branch']}）<- {mirror['upstream']}", flush=True)
+            max_idle = mirror.get("max_idle_days", STALE_DAYS)
+            try:
+                pushed = upstream_pushed_at(token, mirror["upstream"])
+            except OSError as exc:
+                print(f"  ! 查询上游状态失败，按仍活跃处理: {exc}", file=sys.stderr)
+                pushed = None
+            if is_stale(pushed, max_idle):
+                print(f"  跳过：上游超过 {max_idle} 天没更新（pushed_at={pushed or '上游已消失'}），不再访问")
+                continue
             if sync_one(token, mirror, workdir):
                 print("  OK 同步完成（无变化时 push 为 no-op）")
             else:
