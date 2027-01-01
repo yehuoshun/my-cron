@@ -7,6 +7,14 @@
       "url": "https://apisou.com/?type=%E5%85%AC%E7%9B%8A&sort=new",
       "selector": "section.board",
       "enabled": true
+    },
+    {
+      "id": "loeotaa-deals",
+      "name": "loeotaa.cv · 白嫖资讯（deals）",
+      "type": "html",
+      "url": "https://loeotaa.cv/#deals",
+      "selector": "section#deals",
+      "enabled": true
     }
   ]
 }

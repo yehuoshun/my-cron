@@ -237,9 +237,11 @@ class TestConfig(unittest.TestCase):
     def test_repo_targets_json_is_valid(self):
         repo = Path(__file__).resolve().parent.parent
         targets = config.load_targets(repo / "watchtower" / "targets.json")
-        self.assertEqual(len(targets), 1)
-        self.assertEqual(targets[0]["id"], "apisou-gongyi")
-        self.assertEqual(targets[0]["selector"], "section.board")
+        self.assertEqual(len(targets), 2)
+        by_id = {t["id"]: t for t in targets}
+        self.assertEqual(by_id["apisou-gongyi"]["selector"], "section.board")
+        self.assertEqual(by_id["loeotaa-deals"]["selector"], "section#deals")
+        self.assertEqual(by_id["loeotaa-deals"]["url"], "https://loeotaa.cv/#deals")
 
 
 if __name__ == "__main__":
