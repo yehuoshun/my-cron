@@ -9,3 +9,4 @@
 - 只用 Python 标准库，不引入第三方依赖；GitHub Actions 统一 `ubuntu-latest` + Python 3.12。
 - 仓库内任何文件不得写密钥 / 令牌：需要凭据走 GitHub Secrets，经环境变量传给任务脚本。
 - 动了 `tasks.json` 必须重跑 `python -m cron sync` 并提交生成的 workflow；`python -m cron sync --check` 与 `python -m unittest discover -s tests -v` 必须通过。
+- `docs/fork-radar.md` 是 `fork_radar` 任务生成的展示页，不要手改：文案改 `docs/fork-radar.template.md`，分组与备注改 `docs/fork-radar.curation.json`；抓取快照不入库。

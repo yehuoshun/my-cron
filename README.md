@@ -80,9 +80,10 @@ python -m unittest discover -s tests -v   # 跑单元测试
 ## 内置任务
 
 - `hello`：示例任务，每天北京时间 0:00 打印当前时间，验证 cron → workflow → 任务 链路。
-- `fork_radar`：每天 UTC 0:00（北京时间 08:00）扫描账号下公开 fork、与上游比对同步状态，渲染 README 并连同 `data/forks.json` 提交回 `yehuoshun/fork-radar` 仓库。逻辑在 `fork_radar/`（`api` / `snapshot` / `render` / `readme` / `publish` / `job`），入口是 `tasks/fork_radar.py`。
-  - 本地跑：`python -m cron run fork_radar`；token 取 `FORK_RADAR_TOKEN` / `GITHUB_TOKEN` / `GH_TOKEN`，或传 `--token-file <路径>`；加 `--dry-run` 只算不提交。
-  - Actions 里需要 my-cron 仓库配一个 `FORK_RADAR_TOKEN` secret（能读写 `fork-radar` 仓库的 token），默认的 `GITHUB_TOKEN` 只能访问 my-cron 自己，写不了别的仓库。
+- `fork_radar`：每天 UTC 0:00（北京时间 08:00）扫描账号下公开 fork、与上游比对同步状态，刷新本仓库的 [`docs/fork-radar.md`](./docs/fork-radar.md)。逻辑在 `fork_radar/`（`api` / `snapshot` / `render` / `readme` / `publish` / `job`），入口是 `tasks/fork_radar.py`。
+  - 内容源：模板 `docs/fork-radar.template.md`、分组与备注 `docs/fork-radar.curation.json`；`docs/fork-radar.md` 是生成物，不要手改。
+  - 本地跑：`python -m cron run fork_radar`；token 取 `GITHUB_TOKEN` / `GH_TOKEN`，或传 `--token-file <路径>`；加 `--dry-run` 只算不提交。
+  - Actions 里用默认的 `GITHUB_TOKEN`（workflow 已声明 `permissions: contents: write`）经 Git Data API 提交回本仓库，不需要额外 secret。
 
 ## 目录结构
 
@@ -93,13 +94,17 @@ my-cron/
 │   ├── manifest.py   # tasks.json 读取、cron 表达式与字段校验
 │   ├── runner.py     # 执行 tasks/<id>.py
 │   └── sync.py       # 生成/清理 .github/workflows/task-*.yml
-├── fork_radar/       # fork-radar 任务的实现（抓取 → 渲染 → 提交）
+├── fork_radar/       # fork-radar 任务的实现（抓取 → 渲染 → 提交回本仓库）
 │   ├── api.py        # GitHub REST 客户端与 token 读取
 │   ├── snapshot.py   # 扫描公开 fork、比对上游同步状态
 │   ├── render.py     # 分组、表格、总览渲染
 │   ├── readme.py     # 值得回头看 + 整页 README 拼接
 │   ├── publish.py    # 用 Git Data API 提交文件回分支
 │   └── job.py        # 一次完整刷新流程 refresh()
+├── docs/             # fork_radar 的内容源与生成页
+│   ├── fork-radar.md            # 生成的数据展示页，不要手改
+│   ├── fork-radar.template.md   # 展示页模板
+│   └── fork-radar.curation.json # 分组与备注配置
 ├── tasks/
 │   ├── hello.py      # 示例任务
 │   └── fork_radar.py # fork_radar 任务入口
@@ -121,7 +126,7 @@ env:
   MY_TOKEN: ${{ secrets.MY_TOKEN }}
 ```
 
-生成器已给每个任务注入 `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`（GitHub 自动提供，用于调 GitHub API），workflow 也声明了 `permissions: contents: write`。任务需要额外凭据时，在 `tasks.json` 里写 `"secrets": ["FORK_RADAR_TOKEN"]`，`sync` 会在 workflow 的 `env` 里补上对应的 `secrets.X` 行。任务若要把结果写回本仓库，在 `tasks/<id>.py` 里自己 `git add/commit/push` 即可（checkout 默认保留凭据）。
+生成器已给每个任务注入 `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`（GitHub 自动提供，用于调 GitHub API），workflow 也声明了 `permissions: contents: write`。任务需要额外凭据时，在 `tasks.json` 里写 `"secrets": ["MY_TOKEN"]`，`sync` 会在 workflow 的 `env` 里补上对应的 `secrets.X` 行。任务若要把结果写回本仓库，可以在 `tasks/<id>.py` 里自己 `git add/commit/push`（checkout 默认保留凭据），或像 `fork_radar` 一样直接用 `GITHUB_TOKEN` 经 API 提交。
 
 ## License
 
