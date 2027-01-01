@@ -77,6 +77,14 @@ python -m cron run hello                  # 本地跑指定任务（可传多个
 python -m unittest discover -s tests -v   # 跑单元测试
 ```
 
+## 运行结果通知（notify.yml）
+
+每个任务 workflow 跑完（手动触发或定时），`.github/workflows/notify.yml` 都会收到 `workflow_run` 事件，经 [yehuoshun/yehuoshun-notify](https://github.com/yehuoshun/yehuoshun-notify)（Composite Action，锁 `@v1`）给钉钉推一条统一格式消息：✅ 成功 / ❌ 失败 + 运行链接，钉钉机器人复用现有 `DINGTALK_WEBHOOK`。
+
+- 这是仓库里唯一的手写 workflow：不带 `task-` 前缀、不归 `cron sync` 生成；新登记的任务自动被覆盖，无需单独接通知。
+- 它按「workflow 路径 ≠ 自身」排除自己，防止 `workflow_run` 事件成环。
+- `watchtower` 的「变化内容」钉钉通知与这条运行结果通知互补（一个讲变了什么、一个讲跑没跑成），互不影响。
+
 ## 内置任务
 
 - `hello`：示例任务，每天北京时间 0:00 打印当前时间，验证 cron → workflow → 任务 链路。
@@ -153,7 +161,9 @@ my-cron/
 └── .github/workflows/
     ├── task-hello.yml      # 由 sync 生成，不要手改
     ├── task-fork_radar.yml # 由 sync 生成，不要手改
-    └── task-watchtower.yml # 由 sync 生成，不要手改
+    ├── task-fork_sync.yml  # 由 sync 生成，不要手改
+    ├── task-watchtower.yml # 由 sync 生成，不要手改
+    └── notify.yml          # 唯一手写：任务运行结果统一钉钉通知（yehuoshun-notify@v1）
 ```
 
 ## 密钥与凭据

@@ -1,0 +1,25 @@
+# 任务运行结果统一通知：任何 workflow 跑完都推一条钉钉消息（成功 / 失败 + 运行链接）。
+# 渲染与发送依赖 https://github.com/yehuoshun/yehuoshun-notify（Composite Action，锁 @v1）。
+# 本文件是仓库里唯一的手写 workflow：不带 task- 前缀，不归 `python -m cron sync` 管理。
+name: 通知 · 任务运行结果
+
+on:
+  workflow_run:
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: my-cron-notify
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    # 本 workflow 自己跑完也会发 workflow_run 事件，按路径排除防止无限成环
+    if: github.event.workflow_run.path != '.github/workflows/notify.yml'
+    steps:
+      - name: 推送钉钉通知
+        uses: yehuoshun/yehuoshun-notify@v1
+        with:
+          webhook: ${{ secrets.DINGTALK_WEBHOOK }}
