@@ -1,0 +1,11 @@
+{
+  "tasks": [
+    {
+      "id": "hello",
+      "name": "示例任务 · 打了个招呼",
+      "cron": "0 2 * * *",
+      "enabled": true,
+      "description": "每天北京时间 10:00 打印当前时间，用来验证 cron → workflow → 任务 链路是否通"
+    }
+  ]
+}
