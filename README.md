@@ -85,6 +85,7 @@ python -m unittest discover -s tests -v   # 跑单元测试
   - 需要在本仓库 Settings → Secrets and variables → Actions 配置 `DINGTALK_WEBHOOK`（必填，钉钉自定义机器人 webhook 完整地址）和 `DINGTALK_SECRET`（可选，机器人「加签」密钥；不配则按关键词校验，关键词需含「监控更新」）。缺 `DINGTALK_WEBHOOK` 时有变化会报错退出且不回写状态，下一轮会重试。
   - 状态回写：Actions 里用默认 `GITHUB_TOKEN`（`permissions: contents: write`）经 GitHub API 提交 `state/watchtower.json`，不需要额外 secret；本地跑没 token 时只写本地状态、不提交。
   - 本地跑：`python -m cron run watchtower`；加 `--dry-run` 只检查不发通知不写状态；token 取 `GITHUB_TOKEN` / `GH_TOKEN` 或 `--token-file <路径>`。
+  - 并入记录与不要再重复添加的说明见 [docs/watchtower.md](./docs/watchtower.md)。
 - `fork_radar`：每天 UTC 0:00（北京时间 08:00）扫描账号下公开 fork、与上游比对同步状态，刷新本仓库的 [`docs/fork-radar.md`](./docs/fork-radar.md)。逻辑在 `fork_radar/`（`api` / `snapshot` / `render` / `readme` / `publish` / `job`），入口是 `tasks/fork_radar.py`。
   - 内容源：模板 `docs/fork-radar.template.md`、分组与备注 `docs/fork-radar.curation.json`；`docs/fork-radar.md` 是生成物，不要手改。
   - 本地跑：`python -m cron run fork_radar`；token 取 `GITHUB_TOKEN` / `GH_TOKEN`，或传 `--token-file <路径>`；加 `--dry-run` 只算不提交。
