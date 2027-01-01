@@ -86,7 +86,7 @@ python -m unittest discover -s tests -v   # 跑单元测试
   - 状态回写：Actions 里用默认 `GITHUB_TOKEN`（`permissions: contents: write`）经 GitHub API 提交 `state/watchtower.json`，不需要额外 secret；本地跑没 token 时只写本地状态、不提交。
   - 本地跑：`python -m cron run watchtower`；加 `--dry-run` 只检查不发通知不写状态；token 取 `GITHUB_TOKEN` / `GH_TOKEN` 或 `--token-file <路径>`。
   - 并入记录与不要再重复添加的说明见 [docs/watchtower.md](./docs/watchtower.md)。
-- `fork_sync`：每天 UTC 21:00（北京时间 05:00）按 `fork_sync/mirrors.json` 把上游仓库的更新拉取、合并并推送进自己的私有镜像仓库。逻辑在 `tasks/fork_sync.py`（clone 镜像 → 加 upstream → fetch → merge → push）。
+- `fork_sync`：每天 UTC 21:00（北京时间 05:00）按 `fork_sync/mirrors.json` 把上游仓库的更新拉取、合并并推送进自己的私有镜像仓库。逻辑在 `fork_sync/`（`config` / `api` / `git_sync` / `job`），入口是 `tasks/fork_sync.py`。
   - 镜像清单：`fork_sync/mirrors.json`，一行一条 `{"fork": "我的私有仓", "upstream": "上游owner/repo", "branch": "main"}`；可加 `"max_idle_days": 30` 单独调该条的跳过阈值。
   - 省请求规则：每条先查上游最后推送时间（1 次 API 请求），**超过两个月（默认 60 天，可按条覆盖）没更新的上游直接跳过**，不 clone 不 fetch；上游已消失（404/410）同样跳过；查询失败按仍活跃处理。
   - 需要在本仓库 Settings → Secrets and variables → Actions 配置 `FORKS_SYNC_TOKEN`：对清单里镜像仓库有读写权限的 PAT（默认 `GITHUB_TOKEN` 只能操作本仓库，推不了别的仓库）。
@@ -106,7 +106,12 @@ my-cron/
 │   ├── manifest.py   # tasks.json 读取、cron 表达式与字段校验
 │   ├── runner.py     # 执行 tasks/<id>.py
 │   └── sync.py       # 生成/清理 .github/workflows/task-*.yml
-├── fork_sync/         # fork_sync 任务的镜像清单
+├── fork_sync/         # fork_sync 任务的实现（查停更 → git 同步）
+│   ├── __init__.py    # 包导出
+│   ├── config.py      # 镜像清单读取与停更判断
+│   ├── api.py         # GitHub REST 查上游 pushed_at
+│   ├── git_sync.py    # clone / fetch / merge / push 执行
+│   ├── job.py         # 一次完整同步流程 main()
 │   └── mirrors.json   # 镜像 ↔ 上游 对照表
 ├── fork_radar/       # fork-radar 任务的实现（抓取 → 渲染 → 提交回本仓库）
 │   ├── api.py        # GitHub REST 客户端与 token 读取

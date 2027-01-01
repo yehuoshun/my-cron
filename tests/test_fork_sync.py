@@ -7,7 +7,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from tasks.fork_sync import CONFIG_PATH, STALE_DAYS, is_stale, load_mirrors
+from fork_sync.config import CONFIG_PATH, STALE_DAYS, is_stale, load_mirrors
 
 ROOT = Path(__file__).resolve().parent.parent
 
