@@ -80,6 +80,11 @@ python -m unittest discover -s tests -v   # 跑单元测试
 ## 内置任务
 
 - `hello`：示例任务，每天北京时间 0:00 打印当前时间，验证 cron → workflow → 任务 链路。
+- `watchtower`：每天 UTC 2:00（北京时间 10:00）检查 `watchtower/targets.json` 里登记的网页是否有更新，有变化就发钉钉机器人通知，并把新基线回写 `state/watchtower.json`。逻辑在 `watchtower/`（`config` / `fetch` / `dom` / `checkers` / `engine` / `notify` / `state` / `publish` / `job`），入口是 `tasks/watchtower.py`。
+  - 目标清单：`watchtower/targets.json`（字段 `id` / `name` / `type`（`html`）/ `url` / `selector`（CSS 选择器，支持标签、`.class`、`#id`、复合、后代空格、`> 子代`、逗号分组；不写 `selector` 就取整页 `<body>` 文本）/ 可选 `enabled`）。
+  - 需要在本仓库 Settings → Secrets and variables → Actions 配置 `DINGTALK_WEBHOOK`（必填，钉钉自定义机器人 webhook 完整地址）和 `DINGTALK_SECRET`（可选，机器人「加签」密钥；不配则按关键词校验，关键词需含「监控更新」）。缺 `DINGTALK_WEBHOOK` 时有变化会报错退出且不回写状态，下一轮会重试。
+  - 状态回写：Actions 里用默认 `GITHUB_TOKEN`（`permissions: contents: write`）经 GitHub API 提交 `state/watchtower.json`，不需要额外 secret；本地跑没 token 时只写本地状态、不提交。
+  - 本地跑：`python -m cron run watchtower`；加 `--dry-run` 只检查不发通知不写状态；token 取 `GITHUB_TOKEN` / `GH_TOKEN` 或 `--token-file <路径>`。
 - `fork_radar`：每天 UTC 0:00（北京时间 08:00）扫描账号下公开 fork、与上游比对同步状态，刷新本仓库的 [`docs/fork-radar.md`](./docs/fork-radar.md)。逻辑在 `fork_radar/`（`api` / `snapshot` / `render` / `readme` / `publish` / `job`），入口是 `tasks/fork_radar.py`。
   - 内容源：模板 `docs/fork-radar.template.md`、分组与备注 `docs/fork-radar.curation.json`；`docs/fork-radar.md` 是生成物，不要手改。
   - 本地跑：`python -m cron run fork_radar`；token 取 `GITHUB_TOKEN` / `GH_TOKEN`，或传 `--token-file <路径>`；加 `--dry-run` 只算不提交。
@@ -105,16 +110,34 @@ my-cron/
 │   ├── fork-radar.md            # 生成的数据展示页，不要手改
 │   ├── fork-radar.template.md   # 展示页模板
 │   └── fork-radar.curation.json # 分组与备注配置
+├── watchtower/       # watchtower 任务的实现（抓取 → 比对 → 钉钉通知 → 提交回本仓库）
+│   ├── config.py     # 目标清单读取与校验
+│   ├── fetch.py      # HTTP 抓取
+│   ├── dom.py        # 纯标准库的 HTML 解析与 CSS 选择器
+│   ├── checkers.py   # 文本归一化、哈希、diff 与单目标检查
+│   ├── engine.py     # 批量检查、状态迁移、通知文案生成
+│   ├── notify.py     # 钉钉机器人（关键词 / 加签）
+│   ├── state.py      # 状态文件读写
+│   ├── publish.py    # 用 Git Data API 提交状态回分支
+│   ├── job.py        # 一次完整检查流程 run_job()
+│   └── targets.json  # 监控目标清单
+├── state/
+│   └── watchtower.json # 监控基线状态（由任务回写，不要手改）
 ├── tasks/
 │   ├── hello.py      # 示例任务
-│   └── fork_radar.py # fork_radar 任务入口
+│   ├── fork_radar.py # fork_radar 任务入口
+│   └── watchtower.py # watchtower 任务入口
 ├── tests/
 │   ├── test_cron.py
-│   └── test_fork_radar.py
+│   ├── test_fork_radar.py
+│   ├── test_watchtower.py
+│   ├── test_watchtower_jobs.py
+│   └── test_watchtower_task.py
 ├── tasks.json        # 任务清单
 └── .github/workflows/
     ├── task-hello.yml      # 由 sync 生成，不要手改
-    └── task-fork_radar.yml # 由 sync 生成，不要手改
+    ├── task-fork_radar.yml # 由 sync 生成，不要手改
+    └── task-watchtower.yml # 由 sync 生成，不要手改
 ```
 
 ## 密钥与凭据
