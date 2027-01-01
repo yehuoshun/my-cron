@@ -1,0 +1,9 @@
+{
+  "mirrors": [
+    {
+      "fork": "yehuoshun/Endfield",
+      "upstream": "MeChen618/Endfield",
+      "branch": "main"
+    }
+  ]
+}

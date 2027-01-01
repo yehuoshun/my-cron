@@ -1,0 +1,30 @@
+# 由 `python -m cron sync` 从 tasks.json 生成，不要手改；改任务请改 tasks.json 后重跑 sync。
+name: "fork_sync · 同步上游到私有镜像仓库"
+
+on:
+  schedule:
+    - cron: "0 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: my-cron-fork_sync
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 执行任务
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORKS_SYNC_TOKEN: ${{ secrets.FORKS_SYNC_TOKEN }}
+        run: python -m cron run fork_sync

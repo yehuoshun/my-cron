@@ -86,6 +86,11 @@ python -m unittest discover -s tests -v   # 跑单元测试
   - 状态回写：Actions 里用默认 `GITHUB_TOKEN`（`permissions: contents: write`）经 GitHub API 提交 `state/watchtower.json`，不需要额外 secret；本地跑没 token 时只写本地状态、不提交。
   - 本地跑：`python -m cron run watchtower`；加 `--dry-run` 只检查不发通知不写状态；token 取 `GITHUB_TOKEN` / `GH_TOKEN` 或 `--token-file <路径>`。
   - 并入记录与不要再重复添加的说明见 [docs/watchtower.md](./docs/watchtower.md)。
+- `fork_sync`：每天 UTC 21:00（北京时间 05:00）按 `fork_sync/mirrors.json` 把上游仓库的更新拉取、合并并推送进自己的私有镜像仓库。逻辑在 `tasks/fork_sync.py`（clone 镜像 → 加 upstream → fetch → merge → push）。
+  - 镜像清单：`fork_sync/mirrors.json`，一行一条 `{"fork": "我的私有仓", "upstream": "上游owner/repo", "branch": "main"}`。
+  - 需要在本仓库 Settings → Secrets and variables → Actions 配置 `FORKS_SYNC_TOKEN`：对清单里镜像仓库有读写权限的 PAT（默认 `GITHUB_TOKEN` 只能操作本仓库，推不了别的仓库）。
+  - 某条失败（冲突、diverged）不中断其它条，最后汇总失败清单以非 0 退出，Actions 页面可见。
+  - 本地跑：`python -m cron run fork_sync`；需先在本机环境变量里提供 `FORKS_SYNC_TOKEN`。
 - `fork_radar`：每天 UTC 0:00（北京时间 08:00）扫描账号下公开 fork、与上游比对同步状态，刷新本仓库的 [`docs/fork-radar.md`](./docs/fork-radar.md)。逻辑在 `fork_radar/`（`api` / `snapshot` / `render` / `readme` / `publish` / `job`），入口是 `tasks/fork_radar.py`。
   - 内容源：模板 `docs/fork-radar.template.md`、分组与备注 `docs/fork-radar.curation.json`；`docs/fork-radar.md` 是生成物，不要手改。
   - 本地跑：`python -m cron run fork_radar`；token 取 `GITHUB_TOKEN` / `GH_TOKEN`，或传 `--token-file <路径>`；加 `--dry-run` 只算不提交。
@@ -100,6 +105,8 @@ my-cron/
 │   ├── manifest.py   # tasks.json 读取、cron 表达式与字段校验
 │   ├── runner.py     # 执行 tasks/<id>.py
 │   └── sync.py       # 生成/清理 .github/workflows/task-*.yml
+├── fork_sync/         # fork_sync 任务的镜像清单
+│   └── mirrors.json   # 镜像 ↔ 上游 对照表
 ├── fork_radar/       # fork-radar 任务的实现（抓取 → 渲染 → 提交回本仓库）
 │   ├── api.py        # GitHub REST 客户端与 token 读取
 │   ├── snapshot.py   # 扫描公开 fork、比对上游同步状态
@@ -127,10 +134,12 @@ my-cron/
 ├── tasks/
 │   ├── hello.py      # 示例任务
 │   ├── fork_radar.py # fork_radar 任务入口
+│   ├── fork_sync.py  # fork_sync 任务入口
 │   └── watchtower.py # watchtower 任务入口
 ├── tests/
 │   ├── test_cron.py
 │   ├── test_fork_radar.py
+│   ├── test_fork_sync.py
 │   ├── test_watchtower.py
 │   ├── test_watchtower_jobs.py
 │   └── test_watchtower_task.py

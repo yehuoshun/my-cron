@@ -24,6 +24,16 @@
         "DINGTALK_WEBHOOK",
         "DINGTALK_SECRET"
       ]
+    },
+    {
+      "id": "fork_sync",
+      "name": "同步上游到私有镜像仓库",
+      "cron": "0 21 * * *",
+      "enabled": true,
+      "description": "每天 UTC 21:00（北京时间 05:00）按 fork_sync/mirrors.json 把上游更新拉取、合并并推送进自己的私有镜像仓库（需 secrets: FORKS_SYNC_TOKEN）",
+      "secrets": [
+        "FORKS_SYNC_TOKEN"
+      ]
     }
   ]
 }
