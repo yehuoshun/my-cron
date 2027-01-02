@@ -11,7 +11,7 @@
 
 [![fork_radar](https://github.com/yehuoshun/my-cron/actions/workflows/task-fork_radar.yml/badge.svg)](https://github.com/yehuoshun/my-cron/actions/workflows/task-fork_radar.yml)
 
-数据快照：2027-01-01 17:43 (UTC+8)
+数据快照：2027-01-02 11:58 (UTC+8)
 
 </div>
 
@@ -51,7 +51,7 @@
 | --- | --- | --- | --- | --- | --- |
 | [awesome-china-mcp](https://github.com/yehuoshun/awesome-china-mcp) | [zackchewa/awesome-china-mcp](https://github.com/zackchewa/awesome-china-mcp) ⭐222 | — | +19 | ✂️ +19 / −28 | 国内 App 的 MCP 服务索引 |
 | [awesome-mcp-servers](https://github.com/yehuoshun/awesome-mcp-servers) | [punkpeye/awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers) ⭐99.8k | — | — | ⬇️ 落后 25 | MCP 服务器总表（punkpeye），我这份是纯副本，看内容请回上游 |
-| [awesome-dsh-plugin](https://github.com/yehuoshun/awesome-dsh-plugin) | [awesome-dsh-plugin/awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) ⭐27.4k | JavaScript | — | ⬇️ 落后 570 | A curated list of plugins for DeepSeek Harness (dsh) · DeepSeek Har… |
+| [awesome-dsh-plugin](https://github.com/yehuoshun/awesome-dsh-plugin) | [awesome-dsh-plugin/awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) ⭐27.4k | JavaScript | — | ⬇️ 落后 784 | A curated list of plugins for DeepSeek Harness (dsh) · DeepSeek Har… |
 
 ### ☕ Java 生态
 
@@ -84,7 +84,7 @@ MyBatis 周边与中间件扩展。
 
 ### ⬇️ 该同步了（3）
 
-- **[awesome-dsh-plugin](https://github.com/yehuoshun/awesome-dsh-plugin)** — 落后上游 570 个提交
+- **[awesome-dsh-plugin](https://github.com/yehuoshun/awesome-dsh-plugin)** — 落后上游 784 个提交
 - **[MongoPlus](https://github.com/yehuoshun/MongoPlus)** — 落后上游 133 个提交
 - **[awesome-mcp-servers](https://github.com/yehuoshun/awesome-mcp-servers)** — 落后上游 25 个提交
 
